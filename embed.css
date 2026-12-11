@@ -1,0 +1,13 @@
+
+#jxz-solo-layer{position:fixed;z-index:10005;display:flex;flex-direction:column;background:#f4f8fd}
+#jxz-solo-layer[hidden]{display:none!important}
+#jxz-solo-layer .jxz-solo-bar{flex:0 0 40px;display:flex;align-items:center;gap:6px;padding:0 16px;background:#fff;border-bottom:1px solid #e8eef6;font-size:13px;color:#7a8aa0}
+#jxz-solo-layer .jxz-solo-bar b{color:#1f2d3d;font-weight:600}
+#jxz-solo-layer .jxz-solo-reset{margin-left:auto;height:28px;padding:0 12px;border:1px solid #e3e8ef;border-radius:4px;background:#fff;color:#7a8aa0;font-size:12px;cursor:pointer}#jxz-solo-layer .jxz-solo-back{margin-left:8px;height:28px;padding:0 12px;border:1px solid #d6e4f5;border-radius:4px;background:#fff;color:#1677ff;font-size:12px;cursor:pointer}
+#jxz-solo-layer .jxz-solo-back:hover{background:#f0f7ff}
+#jxz-solo-layer .jxz-solo-bar{display:none!important}
+#jxz-solo-topbtns{position:fixed;z-index:10006;display:flex;gap:8px;transform:translateY(-50%)}#jxz-solo-topbtns[hidden]{display:none}#jxz-solo-topbtns button{height:30px;padding:0 14px;border:1px solid #d6e4f5;border-radius:6px;background:#fff;color:#4a5d75;font-size:13px;cursor:pointer}#jxz-solo-topbtns button:hover{background:#f0f7ff;color:#1677ff}#jxz-solo-topback{color:#1677ff!important;border-color:#b9d4f7!important}
+body.jxz-solo-open header.brand-topbar>div:first-child{cursor:pointer}
+/* SOLO 整体缩到 88%（对齐 DeepSeek 的字号和卡片大小）：iframe 放大后整体缩小，内部布局不变 */#jxz-solo-layer{overflow:clip}#jxz-solo-layer iframe{flex:none;width:calc(100% / .88);height:calc(100% / .88);min-height:0;border:0;display:block;background:#fff;transform:scale(.88);transform-origin:0 0}
+body.jxz-solo-open #gai-fab,body.jxz-solo-open #pc-dolphin-question,body.jxz-solo-open #jxz-edge-launcher,body.jxz-solo-open #jxz-collapse{display:none!important}
+#jxz-solo-resetmenu{position:fixed;z-index:2147483646;display:grid;gap:4px;min-width:200px;padding:8px;background:#fff;border:1px solid #d8e2ee;border-radius:10px;box-shadow:0 10px 30px rgba(20,50,90,.16)}#jxz-solo-resetmenu[hidden]{display:none}#jxz-solo-resetmenu small{padding:2px 8px 4px;color:#6a86a3;font-size:12px}#jxz-solo-resetmenu button{all:unset;cursor:pointer;padding:8px 10px;border-radius:7px;color:#17395f;font-size:13.5px}#jxz-solo-resetmenu button:hover{background:#eef4fb}
