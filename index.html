@@ -8286,7 +8286,50 @@ Object.assign(actions,{
  'st-weekday':value=>{stCapture();stUpdate(u=>u.draft.weekdays=u.draft.weekdays.includes(value)?u.draft.weekdays.filter(d=>d!==value):[...u.draft.weekdays,value].sort());stEditor()},
  'st-cancel':()=>{stUpdate(u=>u.draft=null);close()}
 });
-forms['st-schedule']=()=>{stCapture();const d=structuredClone(stUI().draft);if(!d.name.trim()||!d.prompt.trim())return toast('请填写任务名称和内容');if(d.frequency==='每周'&&!d.weekdays.length)return toast('请至少选择一个重复日期');if(d.frequency==='永不'&&d.enabled&&!stNextDate(d))return toast('请选择未来的运行时间');if(d.workspace&&!wb().projects.some(p=>p.id===d.workspace&&!p.archived))return toast('关联项目不可用，请重新选择');if(d.expert&&!jxzExpertList().some(e=>e.id===d.expert))return toast('关联专家不可用，请重新选择');if(d.skill&&!xz().skills.some(s=>s.id===d.skill&&xzAvailable(s)))return toast('关联技能不可用，请重新选择');const {layer,q,scope,...value}=d;value.name=value.name.trim();value.prompt=value.prompt.trim();value.weekday=value.weekdays[0]||'0';value.minute=+value.minute;value.interval=+value.interval;value.id||=id();wbu(b=>{const old=b.schedules.find(t=>t.id===value.id);if(old)Object.assign(old,value);else b.schedules.unshift(value);b.scheduleUI.draft=null;b.scheduleUI.filter='全部';b.scheduleTab='定时任务';b.q=''},false);close();render();toast('定时任务已保存')};
+forms['st-schedule']=()=>{
+ stCapture();
+ const draft=stUI().draft;
+ if(!draft)return;
+ const d=structuredClone(draft);
+ if(!d.name.trim()||!d.prompt.trim())return toast('请填写任务名称和内容');
+ if(d.frequency==='每周'&&!d.weekdays.length)return toast('请至少选择一个重复日期');
+ if(d.frequency==='永不'&&d.enabled&&!stNextDate(d))return toast('请选择未来的运行时间');
+ if(d.workspace&&!wb().projects.some(p=>p.id===d.workspace&&!p.archived))return toast('关联项目不可用，请重新选择');
+ if(d.expert&&!jxzExpertList().some(e=>e.id===d.expert))return toast('关联专家不可用，请重新选择');
+ if(d.skill&&!xz().skills.some(s=>s.id===d.skill&&xzAvailable(s)))return toast('关联技能不可用，请重新选择');
+ if(d.sessionId&&!db.sessions.some(s=>s.id===d.sessionId))return toast('关联对话已不存在，请重新选择');
+ const {layer,q,scope,...value}=d;
+ value.name=value.name.trim();
+ value.prompt=value.prompt.trim();
+ value.weekday=value.weekdays[0]||'0';
+ value.minute=+value.minute;
+ value.interval=+value.interval;
+ value.id||=id();
+ wbu(b=>{
+  if(!value.sessionId){
+   const createdAt=Date.now();
+   const session={
+    id:id(),title:value.name,date:clNow(),createdAt,updatedAt:createdAt,
+    sectors:[],assets:[],turns:[],scheduleTaskId:value.id
+   };
+   db.sessions.unshift(session);
+   b.conversations[session.id]={
+    workspace:value.workspace||'',archived:false,pinned:false,updatedAt:createdAt
+   };
+   value.sessionId=session.id;
+  }
+  const old=b.schedules.find(task=>task.id===value.id);
+  if(old)Object.assign(old,value);
+  else b.schedules.unshift(value);
+  b.scheduleUI.draft=null;
+  b.scheduleUI.filter='全部';
+  b.scheduleTab='定时任务';
+  b.q='';
+ },false);
+ close();
+ render();
+ toast('定时任务已保存');
+};
 const stToggleBefore=actions['wb-schedule-toggle'];actions['wb-schedule-toggle']=key=>{const t=wb().schedules.find(t=>t.id===key);if(t&&!t.enabled&&['永不','一次'].includes(t.frequency)&&!stNextDate(t))return toast('运行时间已过，请编辑后再启用');stToggleBefore(key)};
 const stRunBefore=actions['wb-schedule-run'];actions['wb-schedule-run']=key=>{const task=wb().schedules.find(t=>t.id===key);if(!task)return stRunBefore(key);const config={project:wbProject(task.workspace)?.name||'未关联项目',expert:xz().expertTemplates.find(e=>e.id===task.expert)?.name||'未指定专家',skill:xzSkill(task.skill)?.name||'未指定技能',knowledge:(task.kbs||[]).map(k=>cpGroups().find(g=>g.key===k)?.name||k.split('|')[1]),recurrence:stLabel(task)};
  const invalid=task.skill&&!xz().skills.some(s=>s.id===task.skill&&xzAvailable(s))?'关联技能已停用，请编辑后重新选择。':(task.kbs||[]).some(k=>!cpGroups().some(g=>g.key===k))?'关联知识库已移除，请编辑后重新选择。':'';
@@ -9817,7 +9860,7 @@ function ssAttachTaskIcon(row,s){const tasks=ssScheduledTasks(s);row.querySelect
 const ssTaskSessionsBefore=wbSessions;wbSessions=function(list){const tpl=document.createElement('template');tpl.innerHTML=ssTaskSessionsBefore(list);tpl.content.querySelectorAll('.sl-session').forEach(row=>ssAttachTaskIcon(row,db.sessions.find(s=>s.id===row.dataset.sessionId)));return tpl.innerHTML};
 const ssTaskSyncBefore=ssSync;ssSync=function(){ssTaskSyncBefore();document.querySelectorAll('#source-sidebar .sl-session').forEach(row=>ssAttachTaskIcon(row,db.sessions.find(s=>s.id===row.dataset.sessionId)))};
 // Preserve an explicit conversation association in the existing task configuration workflow.
-const ssTaskEditorBefore=stEditor;stEditor=function(){const draft=stUI().draft;if(draft&&draft.sessionId===undefined){const stored=wb().schedules.find(t=>t.id===draft.id);stUpdate(u=>u.draft.sessionId=stored?.sessionId||(current==='analysis'?sessionNow()?.id:'')||'')}ssTaskEditorBefore();const form=dialog.querySelector('form[data-form="st-schedule"]');if(!form)return;const value=stUI().draft.sessionId||'',list=db.sessions.filter(s=>!wbMeta(s).archived||s.id===value),label=document.createElement('label');label.className='ss-schedule-conversation';label.innerHTML='<span>关联对话</span><select name="sessionId" aria-label="关联对话"><option value="">不关联对话</option>'+list.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===value?'selected':'')+'>'+esc(s.title)+'</option>').join('')+'</select>';form.querySelector('#st-task-name')?.after(label)};
+const ssTaskEditorBefore=stEditor;stEditor=function(){const draft=stUI().draft;if(draft&&draft.sessionId===undefined){const stored=wb().schedules.find(t=>t.id===draft.id);stUpdate(u=>u.draft.sessionId=stored?(stored.sessionId||''):(current==='analysis'?sessionNow()?.id:'')||'')}ssTaskEditorBefore();const form=dialog.querySelector('form[data-form="st-schedule"]');if(!form)return;const value=stUI().draft.sessionId||'',list=db.sessions.filter(s=>!wbMeta(s).archived||s.id===value),label=document.createElement('label');label.className='ss-schedule-conversation';label.innerHTML='<span>关联对话</span><select name="sessionId" aria-label="关联对话"><option value="">不关联已有对话（自动新建）</option>'+list.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===value?'selected':'')+'>'+esc(s.title)+'</option>').join('')+'</select>';form.querySelector('#st-task-name')?.after(label)};
 const ssTaskCaptureBefore=stCapture;stCapture=function(){const value=dialog.querySelector('form[data-form="st-schedule"] [name="sessionId"]')?.value;ssTaskCaptureBefore();if(value!==undefined&&stUI().draft)stUpdate(u=>u.draft.sessionId=value)};
 
 function cgPlaceGroup(picker,tools){
